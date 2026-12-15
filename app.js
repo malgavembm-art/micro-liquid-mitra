@@ -1053,6 +1053,9 @@ function initSettingsSection() {
 let lastSpokenResultText = "";
 
 function stopSpeaking() {
+  if (window.AndroidVoice && typeof window.AndroidVoice.stopSpeaking === "function") {
+    window.AndroidVoice.stopSpeaking();
+  }
   if ("speechSynthesis" in window) {
     window.speechSynthesis.cancel();
   }
@@ -1068,6 +1071,13 @@ function speakHindi(text, delayMs = 250) {
   if (statusEl) {
     statusEl.textContent = "उत्तर: " + cleanText;
     statusEl.classList.remove("hidden");
+  }
+  if (window.AndroidVoice && typeof window.AndroidVoice.speak === "function") {
+    stopSpeaking();
+    setTimeout(() => {
+      window.AndroidVoice.speak(cleanText);
+    }, delayMs);
+    return;
   }
   if (!("speechSynthesis" in window)) {
     showToast("इस ब्राउज़र में बोलकर सुनाने की सुविधा उपलब्ध नहीं है।");
