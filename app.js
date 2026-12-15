@@ -154,6 +154,7 @@ const REMEDIES = [
     name: "सल्फर + नैट्रम म्यूर (Sulphur + Natrum Mur)",
     potency: "30C / 200C",
     symptoms: ["गन्ने की बढ़वार रुकना", "मीठास कम होना", "पतला तना"],
+    keywords: ["8 महीने", "आठ महीने", "बढ़वार", "मीठास", "गन्ना", "गन्ने", "स्प्रे", "मोटाई", "शुगर"],
     crops: ["गन्ना", "सब्ज़ियां और फल"],
     problemSummary: "गन्ने की तेज़ बढ़वार, मोटाई और रस में मीठास (शुगर रिकवरी) बढ़ाने के लिए टॉनिक उपाय।",
     dose15L: "15 लीटर पंप में 25-30 बूंद",
@@ -1149,7 +1150,7 @@ function detectCropFromSpeech(text) {
     ["गेहूँ", ["गेहूँ", "गेहूं", "gehu", "gehun", "wheat"]],
     ["धान", ["धान", "चावल", "dhan", "paddy", "rice"]],
     ["कपास", ["कपास", "नरमा", "kapas", "cotton"]],
-    ["गन्ना", ["गन्ना", "ईख", "ganna", "sugarcane"]],
+    ["गन्ना", ["गन्ना", "गन्ने", "ईख", "ganna", "ganne", "sugarcane"]],
     ["टमाटर", ["टमाटर", "tamatar", "tomato"]],
     ["आलू", ["आलू", "alu", "aloo", "potato"]],
     ["मिर्च", ["मिर्च", "mirch", "mirchi", "chilli"]],
@@ -1162,6 +1163,57 @@ function detectCropFromSpeech(text) {
     if (words.some((w) => lower.includes(w))) return crop;
   }
   return "";
+}
+
+function scoreRemedy(remedy, query, crop, sym) {
+  const lower = (query || "").toLowerCase();
+  let score = 0;
+
+  if (crop) {
+    if (!remedy.crops || !remedy.crops.includes(crop)) return -1;
+    score += 100;
+    if (remedy.crops[0] === crop) score += 40;
+  }
+
+  if (sym && remedy.symptoms && remedy.symptoms.includes(sym)) {
+    score += 50;
+  }
+
+  const keywords = Array.isArray(remedy.keywords) ? remedy.keywords : [];
+  for (const kw of keywords) {
+    if (kw && lower.includes(kw.toLowerCase())) score += 25;
+  }
+
+  const fields = [
+    remedy.name,
+    remedy.problemSummary,
+    remedy.timing,
+    ...(remedy.symptoms || [])
+  ];
+  for (const field of fields) {
+    if (!field) continue;
+    const fLower = field.toLowerCase();
+    for (const token of lower.split(/\s+/)) {
+      if (token.length >= 2 && fLower.includes(token)) score += 5;
+    }
+  }
+
+  return score;
+}
+
+function findBestRemedy(query, crop, sym) {
+  const candidates = REMEDIES.filter((r) => (!crop || r.crops.includes(crop)));
+  const pool = candidates.length ? candidates : REMEDIES;
+  let best = null;
+  let bestScore = -1;
+  for (const r of pool) {
+    const s = scoreRemedy(r, query, crop, sym);
+    if (s > bestScore) {
+      bestScore = s;
+      best = r;
+    }
+  }
+  return best;
 }
 
 function detectSymptomFromSpeech(text) {
@@ -1282,7 +1334,7 @@ async function handleVoiceTranscript(transcript) {
       document.getElementById("guideSymptomFilter").value = sym || "all";
       renderRemedies();
       switchTab("tab-guide");
-      const firstCard = REMEDIES.find((r) => (!crop || r.crops.includes(crop)) && (!sym || r.symptoms.includes(sym)));
+      const firstCard = findBestRemedy(t, crop, sym);
       if (firstCard) {
         speakHindi(getRemedySpeechText(firstCard));
       } else {
@@ -1307,7 +1359,7 @@ async function handleVoiceTranscript(transcript) {
     document.getElementById("guideSearchInput").value = "";
     renderRemedies();
     switchTab("tab-guide");
-    const firstMatch = REMEDIES.find((r) => (!crop || r.crops.includes(crop)) && (!sym || r.symptoms.includes(sym)));
+    const firstMatch = findBestRemedy(t, crop, sym);
     if (firstMatch) {
       speakHindi(getRemedySpeechText(firstMatch));
     } else {
