@@ -8,6 +8,8 @@ import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Bundle;
 import android.provider.MediaStore;
+import android.speech.RecognizerIntent;
+import android.webkit.JavascriptInterface;
 import android.webkit.PermissionRequest;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
@@ -23,6 +25,8 @@ import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
 import androidx.core.content.FileProvider;
+
+import org.json.JSONObject;
 
 import java.io.File;
 import java.io.IOException;
@@ -54,6 +58,42 @@ public class MainActivity extends AppCompatActivity {
                 cameraPhotoUri = null;
             });
 
+    private final ActivityResultLauncher<Intent> voiceLauncher =
+            registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
+                if (webView == null) return;
+                if (result.getResultCode() == Activity.RESULT_OK && result.getData() != null) {
+                    ArrayList<String> matches = result.getData().getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS);
+                    if (matches != null && !matches.isEmpty()) {
+                        String text = matches.get(0);
+                        webView.evaluateJavascript(
+                                "window.onAndroidVoiceResult && window.onAndroidVoiceResult(" + JSONObject.quote(text) + ")",
+                                null
+                        );
+                        return;
+                    }
+                }
+                webView.evaluateJavascript("window.onAndroidVoiceError && window.onAndroidVoiceError()", null);
+            });
+
+    private class AndroidVoiceBridge {
+        @JavascriptInterface
+        public void startVoiceInput() {
+            runOnUiThread(() -> {
+                Intent intent = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
+                intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
+                intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE, "hi-IN");
+                intent.putExtra(RecognizerIntent.EXTRA_PROMPT, "बोलिए...");
+                try {
+                    voiceLauncher.launch(intent);
+                } catch (Exception e) {
+                    if (webView != null) {
+                        webView.evaluateJavascript("window.onAndroidVoiceError && window.onAndroidVoiceError()", null);
+                    }
+                }
+            });
+        }
+    }
+
     @SuppressLint("SetJavaScriptEnabled")
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -61,6 +101,7 @@ public class MainActivity extends AppCompatActivity {
 
         webView = new WebView(this);
         setContentView(webView);
+        webView.addJavascriptInterface(new AndroidVoiceBridge(), "AndroidVoice");
 
         WebSettings settings = webView.getSettings();
         settings.setJavaScriptEnabled(true);

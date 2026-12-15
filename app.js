@@ -1296,6 +1296,38 @@ function initVoiceControls() {
     showToast("आवाज़ रोक दी गई।");
   });
 
+  if (window.AndroidVoice && typeof window.AndroidVoice.startVoiceInput === "function") {
+    const resetVoiceBtn = () => {
+      voiceBtn.classList.remove("voice-btn-listening");
+      voiceBtn.textContent = "🎤 बोलकर कमांड दें";
+    };
+
+    window.onAndroidVoiceResult = (text) => {
+      resetVoiceBtn();
+      handleVoiceTranscript(text || "");
+    };
+
+    window.onAndroidVoiceError = () => {
+      resetVoiceBtn();
+      showToast("आवाज़ साफ़ नहीं मिली या माइक अनुमति नहीं है।");
+    };
+
+    voiceBtn.addEventListener("click", () => {
+      stopSpeaking();
+      voiceBtn.classList.add("voice-btn-listening");
+      voiceBtn.textContent = "🎙️ सुन रहा हूँ...";
+      statusEl.textContent = "बोलिए: जैसे 'टमाटर के पत्ते पीले हैं', 'फोटो जांच करो', 'कैमरा खोलो'...";
+      statusEl.classList.remove("hidden");
+      try {
+        window.AndroidVoice.startVoiceInput();
+      } catch {
+        resetVoiceBtn();
+        showToast("माइक चालू करने में समस्या आई।");
+      }
+    });
+    return;
+  }
+
   const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (!SpeechRec) {
     voiceBtn.addEventListener("click", () => {
