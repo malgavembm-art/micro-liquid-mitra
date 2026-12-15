@@ -4,3 +4,8 @@ __pycache__/
 .DS_Store
 .env
 *.key
+android/.gradle/
+android/build/
+android/app/build/
+android/app/src/main/assets/
+android/local.properties
