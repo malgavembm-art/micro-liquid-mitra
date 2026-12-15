@@ -723,20 +723,19 @@ function initPhotoSection() {
   const copyLocalUrlBtn = document.getElementById("copyLocalUrlBtn");
   let activeStream = null;
   const isLocalHost = ["127.0.0.1", "localhost"].includes(window.location.hostname);
+  const publicAppUrl = "https://malgavembm-art.github.io/micro-liquid-mitra/";
 
-  if (!isLocalHost) {
-    if (loadPhonePhotosBtn) loadPhonePhotosBtn.classList.add("hidden");
-    if (copyLocalUrlBtn) copyLocalUrlBtn.classList.add("hidden");
+  if (!isLocalHost && loadPhonePhotosBtn) {
+    loadPhonePhotosBtn.classList.add("hidden");
   }
 
   if (copyLocalUrlBtn) {
     copyLocalUrlBtn.addEventListener("click", async () => {
-      const link = "http://127.0.0.1:8765/";
       try {
-        await navigator.clipboard.writeText(link);
-        showToast("लिंक कॉपी हो गया! अब क्रोम में पेस्ट करके खोलें।");
+        await navigator.clipboard.writeText(publicAppUrl);
+        showToast("ऑनलाइन ऐप लिंक कॉपी हो गया! अब कहीं भी पेस्ट करें।");
       } catch {
-        showToast("लिंक: " + link);
+        showToast("लिंक: " + publicAppUrl);
       }
     });
   }
