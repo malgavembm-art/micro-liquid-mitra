@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>माइक्रो लिक्विड फ़सल मित्र</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="brand">
+        <span class="brand-icon" aria-hidden="true">🌿</span>
+        <div>
+          <h1>माइक्रो लिक्विड मित्र</h1>
+          <p class="subtitle">फ़सल रोग पहचान व माइक्रो लिक्विड उपचार</p>
+        </div>
+      </div>
+      <span id="modeBadge" class="badge badge-offline">ऑफ़लाइन मोड</span>
+    </div>
+  </header>
+
+  <main class="container">
+    <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+    <div class="voice-bar card">
+      <div class="voice-bar-row">
+        <button id="voiceCmdBtn" type="button" class="btn btn-primary btn-sm" style="flex:1;">
+          🎤 बोलकर कमांड दें
+        </button>
+        <button id="stopSpeakBtn" type="button" class="btn btn-ghost btn-sm">
+          🔇 आवाज़ रोकें
+        </button>
+      </div>
+      <div id="voiceStatus" class="voice-status hidden"></div>
+    </div>
+
+    <!-- Tab 1: Photo Analysis -->
+    <section id="tab-photo" class="tab-panel active">
+      <div class="card">
+        <h2>फ़सल की फ़ोटो से जांच</h2>
+        <p class="muted">पत्ते या पौधे की साफ़ फ़ोटो लें या गैलरी से चुनें।</p>
+
+        <div class="upload-actions">
+          <button id="loadPhonePhotosBtn" type="button" class="btn btn-primary btn-full">
+            📱 फ़ोन की ताज़ा फ़ोटो दिखाएं (कैमरा / गैलरी)
+          </button>
+          <div id="phoneGalleryBox" class="phone-gallery hidden">
+            <div class="gallery-head">
+              <span>ताज़ा फ़ोटो (चुनने के लिए टैप करें)</span>
+              <button id="closeGalleryBtn" type="button" class="btn btn-ghost btn-sm">बंद करें</button>
+            </div>
+            <div id="phoneGalleryGrid" class="gallery-grid"></div>
+          </div>
+          <div class="btn-row">
+            <button id="openCameraBtn" type="button" class="btn btn-ghost" style="flex:1 1 140px;">
+              📷 लाइव कैमरा
+            </button>
+            <div class="file-btn-wrap btn btn-ghost">
+              <span>🖼️ फ़ाइल चुनें</span>
+              <input id="photoInput" type="file" accept="image/*" class="file-overlay" />
+            </div>
+          </div>
+        </div>
+
+        <div id="cameraBox" class="preview-box hidden">
+          <video id="cameraVideo" autoplay playsinline muted></video>
+          <div class="btn-row" style="justify-content:center;">
+            <button id="snapPhotoBtn" type="button" class="btn btn-primary btn-sm">📸 फ़ोटो खींचें</button>
+            <button id="closeCameraBtn" type="button" class="btn btn-ghost btn-sm">बंद करें</button>
+          </div>
+        </div>
+
+        <div id="previewBox" class="preview-box hidden">
+          <img id="photoPreview" alt="फ़सल की चुनी हुई फ़ोटो" />
+          <button id="clearPhotoBtn" type="button" class="btn btn-ghost btn-sm">फ़ोटो हटाएं</button>
+        </div>
+
+        <div class="form-grid">
+          <label class="field">
+            <span>फ़सल का नाम (वैकल्पिक)</span>
+            <select id="photoCropSelect">
+              <option value="">फ़सल चुनें...</option>
+              <option value="गेहूँ">गेहूँ</option>
+              <option value="धान">धान</option>
+              <option value="कपास">कपास</option>
+              <option value="गन्ना">गन्ना</option>
+              <option value="टमाटर">टमाटर</option>
+              <option value="आलू">आलू</option>
+              <option value="मिर्च">मिर्च</option>
+              <option value="प्याज">प्याज</option>
+              <option value="सोयाबीन">सोयाबीन</option>
+              <option value="सब्ज़ियां और फल">सब्ज़ियां और फल</option>
+            </select>
+          </label>
+
+          <label class="field">
+            <span>अतिरिक्त लक्षण लिखें (वैकल्पिक)</span>
+            <textarea id="photoNotes" rows="2" placeholder="जैसे: पत्तियों पर सफेद पाउडर या काले धब्बे दिख रहे हैं..."></textarea>
+          </label>
+        </div>
+
+        <button id="analyzePhotoBtn" type="button" class="btn btn-accent btn-full">
+          🔍 फ़ोटो से रोग और उपचार जानें
+        </button>
+
+        <div id="apiHintBox" class="info-banner">
+          बिना एआई की के यह फ़ोटो के रंग और धब्बों की शुरुआती जांच करेगा। पूरी एआई जांच के लिए सेटिंग्स में मुफ़्त गूगल जेमिनी की जोड़ सकते हैं।
+        </div>
+        <div class="btn-row">
+          <button id="copyLocalUrlBtn" type="button" class="btn btn-ghost btn-sm btn-full">
+            🔗 क्रोम के लिए लिंक कॉपी करें (127.0.0.1:8765)
+          </button>
+        </div>
+      </div>
+
+      <div id="photoResultCard" class="card hidden">
+        <div class="result-header">
+          <h3 id="photoResultTitle">जांच का परिणाम</h3>
+          <span id="photoResultSource" class="badge">परिणाम</span>
+        </div>
+        <div id="photoResultBody" class="result-body"></div>
+        <div class="result-actions btn-row">
+          <button id="speakResultBtn" type="button" class="btn btn-accent btn-sm">
+            🔊 पढ़कर सुनाएं
+          </button>
+          <button id="saveResultDiaryBtn" type="button" class="btn btn-primary btn-sm">
+            📒 स्प्रे डायरी में सेव करें
+          </button>
+          <a id="whatsappShareBtn" href="https://wa.me/917019405699" target="_blank" rel="noopener" class="btn btn-whatsapp btn-sm">
+            💬 व्हाट्सएप पर भेजें
+          </a>
+        </div>
+      </div>
+
+      <div class="card contact-card">
+        <h3>सीधा संपर्क व सलाह</h3>
+        <p class="muted">किसी भी फ़सल या माइक्रो लिक्विड जानकारी के लिए सीधे जुड़ें: <strong id="contactDisplayNumber">+91 7019405699</strong></p>
+        <div class="btn-row">
+          <a id="whatsappContactLink" href="https://wa.me/917019405699" target="_blank" rel="noopener" class="btn btn-whatsapp" style="flex:1 1 140px;">
+            💬 व्हाट्सएप करें
+          </a>
+          <a id="callContactLink" href="tel:+917019405699" class="btn btn-primary" style="flex:1 1 140px;">
+            📞 कॉल करें
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tab 2: Symptom & Remedy Guide -->
+    <section id="tab-guide" class="tab-panel">
+      <div class="card">
+        <h2>लक्षण और माइक्रो लिक्विड उपचार</h2>
+        <p class="muted">बिना इंटरनेट या बिना किसी की के सही औषधि और छिड़काव मात्रा देखें।</p>
+
+        <div class="form-grid">
+          <label class="field">
+            <span>फ़सल चुनें</span>
+            <select id="guideCropFilter">
+              <option value="all">सभी फ़सलें</option>
+            </select>
+          </label>
+
+          <label class="field">
+            <span>लक्षण चुनें</span>
+            <select id="guideSymptomFilter">
+              <option value="all">सभी लक्षण</option>
+            </select>
+          </label>
+
+          <label class="field">
+            <span>खोजें (दवा या समस्या)</span>
+            <input id="guideSearchInput" type="search" placeholder="जैसे: पीलापन, फफूंद, सल्फर..." />
+          </label>
+        </div>
+      </div>
+
+      <div id="remedyList" class="remedy-list"></div>
+
+      <div class="card disclaimer-card">
+        <strong>जरूरी सलाह:</strong> यह जानकारी सामान्य माइक्रो लिक्विड मार्गदर्शन के लिए है। तेज़ रोग प्रकोप या बड़े नुकसान की स्थिति में अपने नज़दीकी कृषि विज्ञान केंद्र या कृषि विशेषज्ञ से सलाह अवश्य लें।
+      </div>
+    </section>
+
+    <!-- Tab 3: Spray Diary -->
+    <section id="tab-diary" class="tab-panel">
+      <div class="card">
+        <h2>स्प्रे डायरी (छिड़काव रिकॉर्ड)</h2>
+        <form id="diaryForm" class="form-grid">
+          <label class="field">
+            <span>फ़सल का नाम</span>
+            <input id="diaryCrop" type="text" required placeholder="जैसे: गेहूँ, टमाटर" />
+          </label>
+          <label class="field">
+            <span>तारीख</span>
+            <input id="diaryDate" type="date" required />
+          </label>
+          <label class="field">
+            <span>समस्या / लक्षण</span>
+            <input id="diaryProblem" type="text" required placeholder="जैसे: पत्ती धब्बा या माहू" />
+          </label>
+          <label class="field">
+            <span>माइक्रो लिक्विड दवा व मात्रा</span>
+            <input id="diaryMedicine" type="text" required placeholder="जैसे: सल्फर 30C, 30 बूंद / 15 लीटर पंप" />
+          </label>
+          <label class="field">
+            <span>नोट्स (वैकल्पिक)</span>
+            <textarea id="diaryNotes" rows="2" placeholder="सुबह छिड़काव किया, मौसम साफ़ था..."></textarea>
+          </label>
+          <button type="submit" class="btn btn-primary btn-full">💾 डायरी में जोड़ें</button>
+        </form>
+      </div>
+
+      <div class="card">
+        <h3>पुराने रिकॉर्ड</h3>
+        <div id="diaryList" class="diary-list"></div>
+      </div>
+    </section>
+
+    <!-- Tab 4: Settings -->
+    <section id="tab-settings" class="tab-panel">
+      <div class="card">
+        <h2>सेटिंग्स (एआई फ़ोटो जांच)</h2>
+        <p class="muted">
+          गूगल एआई स्टूडियो से मुफ़्त जेमिनी एपीआई की लेकर यहां सेव करने पर फ़ोटो से विस्तृत एआई जांच चालू हो जाती है।
+        </p>
+
+        <div class="steps-box">
+          <strong>मुफ़्त की कैसे पाएं:</strong>
+          <ol>
+            <li>ब्राउज़र में Google AI Studio खोलें और अपने गूगल खाते से साइन इन करें।</li>
+            <li>Create API key पर टैप करके नई की कॉपी करें।</li>
+            <li>नीचे बॉक्स में पेस्ट करके सेव करें।</li>
+          </ol>
+        </div>
+
+        <label class="field">
+          <span>जेमिनी एपीआई की</span>
+          <input id="apiKeyInput" type="password" autocomplete="off" placeholder="AIza..." />
+        </label>
+
+        <div class="btn-row">
+          <button id="saveKeyBtn" type="button" class="btn btn-primary">की सेव करें</button>
+          <button id="clearKeyBtn" type="button" class="btn btn-ghost">की हटाएं</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>संपर्क नंबर (व्हाट्सएप व कॉल)</h3>
+        <p class="muted">यहाँ से ऐप में दिखने वाला व्हाट्सएप व कॉल नंबर बदल सकते हैं।</p>
+        <label class="field">
+          <span>मोबाइल नंबर (10 अंक)</span>
+          <input id="contactPhoneInput" type="tel" inputmode="numeric" placeholder="7019405699" />
+        </label>
+        <div class="btn-row">
+          <button id="savePhoneBtn" type="button" class="btn btn-primary">नंबर सेव करें</button>
+          <button id="resetPhoneBtn" type="button" class="btn btn-ghost">डिफ़ॉल्ट नंबर रखें</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>डेटा प्रबंधन</h3>
+        <p class="muted">अपनी स्प्रे डायरी के सभी सेव रिकॉर्ड यहां से साफ़ कर सकते हैं।</p>
+        <button id="clearDiaryBtn" type="button" class="btn btn-danger">पूरी डायरी साफ़ करें</button>
+        <div id="clearDiaryConfirm" class="confirm-box hidden">
+          <span>क्या आप वाकई सभी डायरी रिकॉर्ड हटाना चाहते हैं?</span>
+          <div class="btn-row">
+            <button id="confirmClearDiaryYes" type="button" class="btn btn-danger btn-sm">हाँ, हटाएं</button>
+            <button id="confirmClearDiaryNo" type="button" class="btn btn-ghost btn-sm">नहीं</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <nav class="bottom-nav" aria-label="मुख्य मेनू">
+    <button type="button" class="nav-btn active" data-tab="tab-photo">
+      <span>📷</span>
+      <span>फ़ोटो जांच</span>
+    </button>
+    <button type="button" class="nav-btn" data-tab="tab-guide">
+      <span>🌱</span>
+      <span>उपचार गाइड</span>
+    </button>
+    <button type="button" class="nav-btn" data-tab="tab-diary">
+      <span>📒</span>
+      <span>स्प्रे डायरी</span>
+    </button>
+    <button type="button" class="nav-btn" data-tab="tab-settings">
+      <span>⚙️</span>
+      <span>सेटिंग्स</span>
+    </button>
+  </nav>
+
+  <canvas id="analysisCanvas" hidden></canvas>
+  <script src="app.js"></script>
+</body>
+</html>
