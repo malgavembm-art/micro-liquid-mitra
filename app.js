@@ -1337,6 +1337,23 @@ async function handleVoiceTranscript(transcript) {
     return;
   }
 
+  if (
+    lower.includes("पहचान") ||
+    lower.includes("कौन सा पौधा") ||
+    lower.includes("कौनसा पौधा") ||
+    lower.includes("पौधा बता") ||
+    lower.includes("identify") ||
+    lower.includes("which plant")
+  ) {
+    switchTab("tab-photo");
+    if (currentPhotoDataUrl) {
+      document.getElementById("analyzePhotoBtn").click();
+    } else {
+      speakHindi("पौधे की पहचान करने के लिए कृपया पहले कैमरा खोलकर फ़ोटो लें या गैलरी से फ़ोटो चुनें।");
+    }
+    return;
+  }
+
   const crop = detectCropFromSpeech(t);
   const sym = detectSymptomFromSpeech(t);
 
@@ -1401,8 +1418,7 @@ async function handleVoiceTranscript(transcript) {
     }
   }
 
-  document.getElementById("photoNotes").value = t;
-  speakHindi("मैंने आपकी बात लक्षण बॉक्स में लिख दी है। कृपया फ़सल या लक्षण बोलें, जैसे गेहूँ के पत्ते पीले हैं, या कैमरा खोलने को कहें।");
+  speakHindi("मुझे यह कमांड समझ नहीं आया। कृपया फ़सल या लक्षण बोलें, जैसे टमाटर के पत्ते पीले हैं, या कैमरा खोलने को कहें।");
 }
 
 function initVoiceControls() {
